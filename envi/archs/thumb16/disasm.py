@@ -624,6 +624,11 @@ def it_hints(va, val):
 
         return COND_AL, (itoper,), 0, INS_IT, mnem
 
+    if firstcond >= len(it_hints_others):
+        # encodings 0b0101-0b1111 of the hint space are reserved/UNDEFINED;
+        # only NOP/YIELD/WFE/WFI/SEV are architecturally valid with mask == 0
+        raise InvalidInstruction(mesg="it_hints: reserved hint encoding %#x (mask==0, firstcond>=5) at va %#x" % (val, va), va=va)
+
     opcode, mnem = it_hints_others[firstcond]
 
     return COND_AL, (), 0, opcode, mnem

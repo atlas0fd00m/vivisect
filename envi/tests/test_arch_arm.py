@@ -2020,6 +2020,41 @@ class ArmInstructionSet(unittest.TestCase):
     def test_envi_thumb_assorted_instrs(self):
         self._do_test_envi_instrs(thumb_instrs, 'thumb', GOOD_DISAS=GOOD_TESTS_THUMB, GOOD_EMU=GOOD_EMU_THUMB)
 
+    def test_envi_thumb16_reserved_hint_encodings(self):
+        # Thumb-2 hint space (0xBFxx with mask == 0) only defines NOP/YIELD/WFE/WFI/SEV
+        # = hint operand 0..4.  Operands 5..15 are reserved/UNDEFINED and must raise
+        # InvalidInstruction instead of an unguarded IndexError (issue #738).
+        from envi.archs.thumb16.disasm import Thumb16Disasm
+        import struct
+
+        dis = Thumb16Disasm()
+        # little-endian bytes for val = 0xBF50 .. 0xBFF0 (firstcond 5..15, mask 0)
+        for fc in range(5, 16):
+            val = 0xbf00 | (fc << 4)
+            bytez = struct.pack('<H', val)
+            with self.assertRaises(envi.InvalidInstruction,
+                                   msg='hint operand %#x should be InvalidInstruction' % fc):
+                dis.disasm(bytez, 0, 0x8000000)
+
+        # valid decodes must be unaffected: NOP (operand 0), YIELD/WFE/WFI/SEV (1..4)
+        good = {
+            0xbf00: 'nop',
+            0xbf10: 'yield',
+            0xbf20: 'wfr',   # Wait For Reset
+            0xbf30: 'wfi',
+            0xbf40: 'sev',
+        }
+        for val, mnem in good.items():
+            bytez = struct.pack('<H', val)
+            op = dis.disasm(bytez, 0, 0x8000000)
+            self.assertEqual(op.mnem.lower(), mnem)
+
+        # IT instructions (mask != 0) still decode
+        # '18bf' -> val=0xbf18: mask=8, firstcond=1 (ne)
+        op = dis.disasm(struct.pack('<H', 0xbf18), 0, 0x8000000)
+        self.assertEqual(op.mnem.lower(), 'it')
+        self.assertEqual(str(op).lower().strip(), 'it ne')
+
     def _do_test_envi_instrs(self, instrs, arch="arm", verbose=False, GOOD_DISAS=GOOD_TESTS_ALL, GOOD_EMU=GOOD_EMU_TESTS):
         #setup initial work space for test
         vw = vivisect.VivWorkspace()
