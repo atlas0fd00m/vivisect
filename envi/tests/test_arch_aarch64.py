@@ -4416,6 +4416,28 @@ class A64InstructionSet(unittest.TestCase):
         op = am.archParseOpcode(unhexlify('d3f021e3'))
         self.assertEqual('msr CPSR_c, #0xd3', repr(op))
 
+    def test_envi_aarch64_sysreg_repr(self):
+        # __repr__ of A64SysRegOper for a known system register must succeed
+        # and must not reference the nonexistent self._reg_name (issue #739)
+        import envi.archs.aarch64.disasm as ead
+        dis = ead.A64Disasm()
+        # corpus value '81d038d5' = mrs x1, TPIDR_EL1
+        op = dis.disasm(unhexlify('81d038d5'), 0, 0x1000)
+        sysop = op.opers[1]
+        self.assertIsInstance(sysop, ead.A64SysRegOper)
+        r = repr(sysop)
+        self.assertIn('A64SysRegOper', r)
+        self.assertNotIn('_reg_name', r)
+        # Exercise the reg-is-None fallback branch of __repr__ directly
+        # (normally unreachable because the ctor refuses None reg_idx).
+        fallback = ead.A64SysRegOper.__new__(ead.A64SysRegOper)
+        fallback.reg = None
+        fallback.op0 = fallback.op1 = fallback.crn = fallback.crm = fallback.op2 = 0
+        r2 = repr(fallback)
+        self.assertIn('(unknown)', r2)
+        self.assertNotIn('_reg_name', r2)
+
+
     def test_BigEndian(self):       #FIXME: revamp for Aarch64
         return
         am = aarch64.A64Module()

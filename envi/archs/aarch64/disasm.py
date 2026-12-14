@@ -9346,7 +9346,10 @@ class A64SysRegOper(A64RegOper):
             return f"<A64SysRegOper {self.reg} idx={self.reg} " \
                    f"S{self.op0}_{self.op1}_C{self.crn}_C{self.crm}_{self.op2}>"
         else:
-            return f"<A64SysRegOper {self._reg_name} (unknown) " \
+            # get_sysreg_idx returns None for unknown system-register encodings;
+            # A64RegOper's ctor refuses None, so this branch is normally unreachable.
+            # There is no self._reg_name attribute — fall back to the encoding.
+            return f"<A64SysRegOper (unknown) " \
                    f"S{self.op0}_{self.op1}_C{self.crn}_C{self.crm}_{self.op2}>"
 
 
