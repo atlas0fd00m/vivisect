@@ -204,6 +204,7 @@ EFFTYPE_READMEM      = 2
 EFFTYPE_WRITEMEM     = 3
 EFFTYPE_CALLFUNC     = 4
 EFFTYPE_CONSTRAIN    = 5
+EFFTYPE_UNMAPPED     = 6
 
 # symboliks object types
 SYMT_VAR            = 0

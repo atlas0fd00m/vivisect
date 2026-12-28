@@ -71,6 +71,44 @@ class DebugEffect(SymbolikEffect):
     def applyEffect(self, emu):
         return self
 
+class UnmappedInstruction(SymbolikEffect):
+    '''
+    UnmappedInstruction is emitted when an instruction mnemonic has no
+    symbolik translator handler.  It carries the ENVI opcode and mnemonic so
+    downstream analysis can detect and report incomplete lifts instead of
+    silently treating the region as a NOP.
+    '''
+    efftype = EFFTYPE_UNMAPPED
+
+    def __init__(self, va, mnem, op=None):
+        SymbolikEffect.__init__(self, va)
+        self.mnem = mnem
+        self.op = op
+
+    def __repr__(self):
+        return 'UnmappedInstruction( 0x%.8x, %r )' % (self.va, self.mnem)
+
+    def __str__(self):
+        return '%s needs %s' % (self.__class__.__name__, self.mnem)
+
+    def __eq__(self, other):
+        if other is None:
+            return False
+        if self.__class__ != other.__class__:
+            return False
+        if not self.mnem == other.mnem:
+            return False
+        return True
+
+    def walkTree(self, cb, ctx=None, once=True):
+        pass
+
+    def reduce(self, emu=None):
+        pass
+
+    def applyEffect(self, emu):
+        return self
+
 class SetVariable(SymbolikEffect):
 
     efftype = EFFTYPE_SETVAR

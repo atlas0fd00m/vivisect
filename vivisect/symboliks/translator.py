@@ -46,9 +46,10 @@ class SymbolikTranslator:
         self._cur_va = op.va
         meth = self._op_methods.get(op.mnem, None)
         if meth is None:
-            # print('Symboliks: %s: %s Needs: %s' % (hex(op.va), self.__class__.__name__, repr(op)))
-            self.effDebug("%s Needs %s" % (self.__class__.__name__, repr(op)))
-            return DebugEffect(op.va, "%s Needs %s" % (self.__class__.__name__, repr(op)))
+            # Structured, inspectable placeholder so downstream analysis can
+            # detect incomplete lifts instead of a silently-logged DebugEffect.
+            self._eff_log.append(UnmappedInstruction(op.va, op.mnem, op))
+            return UnmappedInstruction(op.va, op.mnem, op)
 
         # instruction translator methods may return branches / constraints
         ret = meth(op)
@@ -66,6 +67,16 @@ class SymbolikTranslator:
         if copy:
             return list(self._eff_log)
         return self._eff_log
+
+    def getCoverage(self):
+        '''
+        Return the count of handled vs. total mnemonics for this translator.
+
+        A "handled" mnemonic is one that has an explicit i_* handler method.
+        This can be used to drive tests that assert coverage of the ENVI
+        opcode set for a given architecture.
+        '''
+        return len(self._op_methods)
 
     def getConstraints(self, copy=False):
         '''
